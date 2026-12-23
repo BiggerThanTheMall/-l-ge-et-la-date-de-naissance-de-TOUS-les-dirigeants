@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modulr - Âge des dirigeants sur fiche entreprise
 // @namespace    https://github.com/BiggerThanTheMall/tampermonkey-ltoa
-// @version      2.2
+// @version      2.3
 // @description  Affiche automatiquement l'âge et la date de naissance de TOUS les dirigeants sur les fiches entreprises Modulr
 // @author       LTOA Assurances
 // @match        https://courtage.modulr.fr/fr/scripts/clients/clients_card.php*
@@ -117,25 +117,25 @@
 
             htmlContent += `
                 <p style="margin: 0 0 8px 0;">
-                    <span class="fa fa-user low_margin_right" style="color: var(--color-main);"></span>
-                    <a href="${dirigeant.url}" style="font-weight: bold;">${dirigeant.name}</a>
-                    ${dirigeant.role ? `<span style="color: #888; font-size: 11px; margin-left: 8px;">(${dirigeant.role})</span>` : ''}
+                    <span class="fa fa-user low_margin_right" style="color: var(--mdr-color-primary,#688396);"></span>
+                    <a href="${dirigeant.url}" style="font-weight: 600;">${dirigeant.name}</a>
+                    ${dirigeant.role ? `<span style="color: var(--mdr-color-text-muted,#56616e); font-size: 11px; margin-left: 8px;">(${dirigeant.role})</span>` : ''}
                 </p>
             `;
 
             if (dirigeant.birthDate && age !== null) {
                 htmlContent += `
                     <p style="margin: 0 0 5px 0; padding-left: 20px;">
-                        <span class="fa fa-birthday-cake low_margin_right" style="color: var(--color-main);"></span>
+                        <span class="fa fa-birthday-cake low_margin_right" style="color: var(--mdr-color-primary,#688396);"></span>
                         Né(e) le <strong>${dirigeant.birthDate}</strong>
                         <span class="modulr-age-badge" style="
                             display: inline-block;
                             margin-left: 10px;
-                            padding: 3px 10px;
-                            background-color: ${isToday ? '#d6c491' : 'var(--color-main, #688396)'};
-                            color: ${isToday ? '#333' : 'white'};
-                            border-radius: 4px;
-                            font-weight: bold;
+                            padding: 3px 8px; white-space: nowrap;
+                            background-color: ${isToday ? '#d6c491' : 'var(--mdr-color-primary-soft, #e4ecf1)'};
+                            color: ${isToday ? '#493507' : 'var(--mdr-color-text, #131f2e)'};
+                            border-radius: var(--mdr-radius-pill,999px);
+                            font-weight: 600;
                             font-size: 12px;
                         ">${isToday ? '🎂 ' : ''}${age} ans${isToday ? ' aujourd\'hui !' : ''}</span>
                     </p>
@@ -313,11 +313,11 @@
                     ageBadge.style.cssText = `
                         display: inline-block;
                         margin-left: 12px;
-                        padding: 3px 10px;
-                        background-color: ${isToday ? '#d6c491' : 'var(--color-main, #688396)'};
-                        color: ${isToday ? '#333' : 'white'};
-                        border-radius: 4px;
-                        font-weight: bold;
+                        padding: 3px 8px; white-space: nowrap;
+                        background-color: ${isToday ? '#d6c491' : 'var(--mdr-color-primary-soft, #e4ecf1)'};
+                        color: ${isToday ? '#493507' : 'var(--mdr-color-text, #131f2e)'};
+                        border-radius: var(--mdr-radius-pill,999px);
+                        font-weight: 600;
                         font-size: 12px;
                         vertical-align: middle;
                     `;
