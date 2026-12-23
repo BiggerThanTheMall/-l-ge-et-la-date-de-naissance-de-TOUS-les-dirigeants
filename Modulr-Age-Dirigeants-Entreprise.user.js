@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Modulr - Âge des dirigeants sur fiche entreprise
 // @namespace    https://github.com/BiggerThanTheMall/tampermonkey-ltoa
-// @version      2.3
+// @version      2.3.1
 // @description  Affiche automatiquement l'âge et la date de naissance de TOUS les dirigeants sur les fiches entreprises Modulr
 // @author       LTOA Assurances
 // @match        https://courtage.modulr.fr/fr/scripts/clients/clients_card.php*
@@ -16,16 +16,23 @@
 (function() {
     'use strict';
 
+    function readDate(node) {
+        const copy=node.cloneNode(true);
+        copy.querySelectorAll('textarea,input,button,.ui_copy_button,.modulr-age-badge,.hidden,[hidden]').forEach(n=>n.remove());
+        return copy.textContent.trim();
+    }
     // Fonction pour calculer l'âge
     function calculateAge(birthDateStr) {
+        if(!/^\d{2}\/\d{2}\/\d{4}$/.test(birthDateStr||''))return null;
         const parts = birthDateStr.split('/');
-        if (parts.length !== 3) return null;
 
         const day = parseInt(parts[0], 10);
         const month = parseInt(parts[1], 10) - 1;
         const year = parseInt(parts[2], 10);
 
         const birthDate = new Date(year, month, day);
+        if (birthDate.getFullYear()!==year || birthDate.getMonth()!==month ||
+            birthDate.getDate()!==day || birthDate>new Date()) return null;
         const now = new Date();
 
         let age = now.getFullYear() - birthDate.getFullYear();
@@ -40,6 +47,7 @@
 
     // Vérifier si c'est l'anniversaire
     function isBirthdayToday(birthDateStr) {
+        if(!/^\d{2}\/\d{2}\/\d{4}$/.test(birthDateStr||''))return false;
         const parts = birthDateStr.split('/');
         if (parts.length !== 3) return false;
 
@@ -52,22 +60,28 @@
 
     // Fonction pour récupérer la date de naissance depuis une fiche client
     async function fetchBirthDate(clientUrl) {
+        const requested=new URL(clientUrl,location.href);
+        const ids=requested.searchParams.getAll('id');
+        if (requested.origin!==location.origin || requested.pathname!=='/fr/scripts/clients/clients_card.php' ||
+            ids.length!==1 || !/^[1-9]\d*$/.test(ids[0]))return null;
         return new Promise((resolve, reject) => {
             fetch(clientUrl, {
+                redirect:'error',
                 credentials: 'include'
             })
-            .then(response => response.text())
+            .then(response => response.ok?response.text():'')
             .then(html => {
                 const parser = new DOMParser();
                 const doc = parser.parseFromString(html, 'text/html');
 
                 // Chercher le label "Date de naissance"
-                const labels = doc.querySelectorAll('.car_template_field p.normal_fade');
+                const labels = doc.querySelectorAll('.car_template_field p.normal_fade,.card_template_field p.normal_fade');
                 for (const label of labels) {
-                    if (label.textContent.trim() === 'Date de naissance') {
+                    if (!label.closest('#related_clients,#clients_users_and_contacts,.client_association_sub_tab,.icons_cell') &&
+                        label.textContent.trim() === 'Date de naissance') {
                         const valueField = label.nextElementSibling;
                         if (valueField && valueField.tagName === 'P') {
-                            const dateText = valueField.textContent.trim();
+                            const dateText = readDate(valueField);
                             if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateText)) {
                                 resolve(dateText);
                                 return;
@@ -107,6 +121,7 @@
         `;
 
         dirigeants.forEach((dirigeant, index) => {
+            const esc = text=>String(text||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
             const age = dirigeant.birthDate ? calculateAge(dirigeant.birthDate) : null;
             const isToday = dirigeant.birthDate ? isBirthdayToday(dirigeant.birthDate) : false;
 
@@ -118,8 +133,8 @@
             htmlContent += `
                 <p style="margin: 0 0 8px 0;">
                     <span class="fa fa-user low_margin_right" style="color: var(--mdr-color-primary,#688396);"></span>
-                    <a href="${dirigeant.url}" style="font-weight: 600;">${dirigeant.name}</a>
-                    ${dirigeant.role ? `<span style="color: var(--mdr-color-text-muted,#56616e); font-size: 11px; margin-left: 8px;">(${dirigeant.role})</span>` : ''}
+                    <a href="${esc(dirigeant.url)}" style="font-weight: 600;">${esc(dirigeant.name)}</a>
+                    ${dirigeant.role ? `<span style="color: var(--mdr-color-text-muted,#56616e); font-size: 11px; margin-left: 8px;">(${esc(dirigeant.role)})</span>` : ''}
                 </p>
             `;
 
@@ -293,13 +308,13 @@
 
     // Affichage de l'âge sur les fiches particuliers (comme avant)
     function displayAgeOnPersonalCard() {
-        const labels = document.querySelectorAll('.car_template_field p.normal_fade');
+        const labels = document.querySelectorAll('.car_template_field p.normal_fade,.card_template_field p.normal_fade');
 
         labels.forEach(label => {
             if (label.textContent.trim() === 'Date de naissance') {
                 const valueField = label.nextElementSibling;
                 if (valueField && valueField.tagName === 'P' && !valueField.querySelector('.modulr-age-badge')) {
-                    const birthDateText = valueField.textContent.trim();
+                    const birthDateText = readDate(valueField);
 
                     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(birthDateText)) return;
 
